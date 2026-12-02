@@ -195,6 +195,8 @@ Alt lagres i `homeconnect.json` i datasettet. Dashbordet fornyer innloggingen se
 **Når den er ferdig** kommer et grønt banner på dashbordet og nettbrettet, uansett fane. Det forsvinner med OK, eller når døra på tørketrommelen åpnes. Varsel på telefonen går via [ntfy](https://ntfy.sh): installer appen ntfy, trykk + og abonner på emnet som står i fanen. Emnet er tilfeldig laget. Har du din egen ntfy-server, sett `NTFY_URL: "https://din-server/emne"` (og `NTFY_TOKEN` hvis den krever innlogging). Er døra ikke åpnet etter 15 minutter, kommer en påminnelse.
 
 - **«Home Connect godtok ikke appen» / «user is not assigned to this app»:** sjekk at e-posten under «Home Connect User Account for Testing» er nøyaktig den samme som i Home Connect-appen, at OAuth Flow er Device Flow, og vent 15 minutter etter at du lagret.
+**Statistikk og strømkostnad:** fanen viser turer og tørketid per uke og måned, mest brukte program, og hva strømmen har kostet. Home Connect oppgir ikke strømforbruket til tørketromler, så forbruket anslås ut fra energimerket (1,28 kWh per tur, ca. 0,44 kW i snitt) ganger hvor lenge turen varte. Kostnaden regnes med Norgespris (50 øre/kWh med mva i 2026, foreslått 56,25 øre i 2027), og spotprisen i NO2 fra hvakosterstrommen.no vises til sammenligning. Nettleie er ikke med. Prisene lagres i `strompris/` i datasettet. Valgfrie innstillinger: `STROM_FASTPRIS` (kroner per kWh med mva), `STROM_SONE` (standard `NO2`) og `TORKETROMMEL_KW`.
+
 - Loggen viser linjer som starter med `Home Connect:`.
 - Vil du skru av fanen helt, sett `HOMECONNECT: "off"`.
 

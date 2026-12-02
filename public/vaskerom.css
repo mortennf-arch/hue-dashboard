@@ -93,3 +93,5 @@
 .vr-banner-late .vr-banner-icon, .vr-banner-late .vr-banner-ok { background: #F5B544; }
 .vr-banner-late .vr-banner-text strong { color: #FFE2AE; }
 .vr-banner-late .vr-banner-text span { color: #D8C29C; }
+.vr-stats li { align-items: baseline; }
+.vr-subhead { margin: 10px 0 0; font-size: 0.8em; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }

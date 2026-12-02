@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { dataDir } from "./config.js";
+import { costOf } from "./strompris.js";
 
 /**
  * Tørketrommel (og vaskemaskin) fra Bosch/Siemens via Home Connect sitt offisielle API.
@@ -26,7 +27,9 @@ const SCOPE = "IdentifyAppliance Monitor";
 const LANG = "nb-NO";
 /** Når tøyet har ligget så lenge uten at døra er åpnet, kommer en påminnelse. */
 export const REMINDER_MS = 15 * 60_000;
-const MAX_RUNS = 12;
+/** Alle turer lagres (til statistikken), men bare de siste sendes med tilstanden. */
+const MAX_RUNS = 5000;
+const RECENT_RUNS = 12;
 /** Vi lar være å bruke opp hele døgnkvoten på 1000 kall. */
 const DAILY_LIMIT = 900;
 
@@ -39,7 +42,18 @@ export interface Run {
   start: number | null;
   end: number;
   aborted: boolean;
+  /** Anslått forbruk (kWh) og kostnad i kroner med mva: med Norgespris, og med spotpris til sammenligning. */
+  kwh?: number;
+  cost?: number;
+  spotCost?: number | null;
 }
+
+/**
+ * Home Connect oppgir ikke strømforbruket til tørketromler. Energimerket for WQK2420LSN sier 1,28 kWh
+ * per tur (vektet hel og halv last, 3:50 og 2:12), det vil si ca. 0,44 kW i snitt. Forbruket anslås
+ * som det ganger hvor lenge turen varte. Kan overstyres med TORKETROMMEL_KW.
+ */
+const DRYER_KW = Number(process.env.TORKETROMMEL_KW?.replace(",", ".")) || 0.44;
 
 export interface ApplianceView {
   haId: string;
@@ -81,6 +95,10 @@ export interface HomeConnectState {
   notify: Notify;
   ntfy: { url: string; topic: string; custom: boolean };
   runs: Run[];
+  /** Antall lagrede turer. Skjermene henter hele listen (/api/homeconnect/history) når tallet endrer seg. */
+  runsTotal: number;
+  /** Øker hver gang en tur legges til eller får kostnad, så skjermene vet når de skal hente på nytt. */
+  runsRev: number;
 }
 
 interface Stored {
@@ -227,6 +245,8 @@ export class HomeConnectManager {
   private stream: AbortController | null = null;
   private refreshTimer: NodeJS.Timeout | null = null;
   private tick: NodeJS.Timeout | null = null;
+  private costTimer: NodeJS.Timeout | null = null;
+  private runsRev = 0;
   private stopped = false;
   private calls = { day: "", n: 0 };
   private saveTimer: NodeJS.Timeout | null = null;
@@ -245,8 +265,15 @@ export class HomeConnectManager {
       appliances: [...this.appliances.values()].map((a) => this.view(a)).sort((a, b) => a.typeText.localeCompare(b.typeText, "nb")),
       notify: this.s.notify,
       ntfy: { url: ntfy.web, topic: ntfy.topic, custom: ntfy.custom },
-      runs: this.s.runs,
+      runs: this.s.runs.slice(0, RECENT_RUNS),
+      runsTotal: this.s.runs.length,
+      runsRev: this.runsRev,
     };
+  }
+
+  /** Alle turene, nyeste først, til statistikken. */
+  get history(): Run[] {
+    return this.s.runs;
   }
 
   async start(): Promise<void> {
@@ -265,6 +292,9 @@ export class HomeConnectManager {
     }
     // Hvert halve minutt: sjekk påminnelser, og send oppdatert nedtelling.
     this.tick = setInterval(() => this.checkReminders(), 30_000);
+    // Kostnader som mangler (for eksempel fordi strømprisen ikke kunne hentes): ved oppstart og hver time.
+    this.backfillCosts().catch(() => {});
+    this.costTimer = setInterval(() => this.backfillCosts().catch(() => {}), 3600_000);
     if (this.s.token) await this.connect();
     else this.setStatus("setup", "");
   }
@@ -275,6 +305,7 @@ export class HomeConnectManager {
     this.loginAbort?.abort();
     if (this.refreshTimer) clearTimeout(this.refreshTimer);
     if (this.tick) clearInterval(this.tick);
+    if (this.costTimer) clearInterval(this.costTimer);
     if (this.saveTimer) clearTimeout(this.saveTimer);
   }
 
@@ -737,6 +768,29 @@ export class HomeConnectManager {
   private addRun(run: Run): void {
     this.s.runs.unshift(run);
     this.s.runs.splice(MAX_RUNS);
+    this.runsRev++;
+    this.priceRun(run).catch(() => {});
+  }
+
+  /** Regner ut forbruk og kostnad for en tur. Spotprisen prøves igjen senere hvis den ikke kunne hentes. */
+  private async priceRun(run: Run): Promise<void> {
+    if (!run.start || run.end <= run.start) return;
+    const c = await costOf(run.start, run.end, DRYER_KW);
+    run.kwh = Math.round(c.kwh * 100) / 100;
+    run.cost = Math.round(c.cost * 100) / 100;
+    run.spotCost = c.spotCost == null ? null : Math.round(c.spotCost * 100) / 100;
+    this.runsRev++;
+    this.persist();
+    this.onChange();
+  }
+
+  /** Turer uten kostnad (eller uten spotpris) fra de siste 60 dagene får den regnet ut. */
+  private async backfillCosts(): Promise<void> {
+    const since = Date.now() - 60 * 86_400_000;
+    for (const run of this.s.runs) {
+      if (run.end < since) break;
+      if (run.start && (run.cost == null || run.spotCost == null)) await this.priceRun(run).catch(() => {});
+    }
   }
 
   private checkReminders(): void {

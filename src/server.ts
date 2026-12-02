@@ -418,6 +418,7 @@ export async function startWebServer(opts: {
     if (url.pathname === "/api/homeconnect" || url.pathname.startsWith("/api/homeconnect/")) {
       if (!homeconnect) return json(res, 404, { error: "Vaskerom er skrudd av" });
       if (req.method === "GET" && url.pathname === "/api/homeconnect") return json(res, 200, homeconnect.state);
+      if (req.method === "GET" && url.pathname === "/api/homeconnect/history") return json(res, 200, homeconnect.history);
       if (req.method !== "POST") return json(res, 405, { error: "Bruk POST" });
       try {
         const body = await readBody(req);
