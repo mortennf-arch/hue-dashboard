@@ -8,6 +8,7 @@ import { SonosManager } from "./sonos.js";
 import { SpotifyClient } from "./spotify.js";
 import { VerisureClient } from "./verisure.js";
 import { RoborockManager } from "./roborock.js";
+import { HomeConnectManager } from "./homeconnect.js";
 import { WeatherService } from "./weather.js";
 import { WasteCalendar } from "./waste.js";
 import { TimerManager } from "./timers.js";
@@ -114,6 +115,7 @@ export async function watch(cfg: BridgeConfig, opts: { web?: { port: number } } 
   let timers: TimerManager | undefined;
   let roborock: RoborockManager | null = null;
   let photos: PhotoLibrary | null = null;
+  let homeconnect: HomeConnectManager | null = null;
   if (opts.web) {
     let lastStatus = "";
     let listed = false;
@@ -143,15 +145,25 @@ export async function watch(cfg: BridgeConfig, opts: { web?: { port: number } } 
         }, 250);
       }, cfg.bridgeIp);
     }
+    if (process.env.HOMECONNECT !== "off") {
+      let hcTimer: NodeJS.Timeout | null = null;
+      homeconnect = new HomeConnectManager(() => {
+        hcTimer ??= setTimeout(() => {
+          hcTimer = null;
+          if (homeconnect) web?.broadcastHomeConnect(homeconnect.state);
+        }, 250);
+      });
+    }
     if (process.env.BILDER !== "off") {
       photos = new PhotoLibrary(process.env.BILDER_DIR || "/bilder");
       await photos.start();
     }
-    web = await startWebServer({ port: opts.web.port, client, store, sonos: sonos ?? undefined, spotify: new SpotifyClient(), verisure: verisure ?? undefined, weather: new WeatherService(), waste: new WasteCalendar(), timers, roborock: roborock ?? undefined, photos: photos ?? undefined });
+    web = await startWebServer({ port: opts.web.port, client, store, sonos: sonos ?? undefined, spotify: new SpotifyClient(), verisure: verisure ?? undefined, weather: new WeatherService(), waste: new WasteCalendar(), timers, roborock: roborock ?? undefined, photos: photos ?? undefined, homeconnect: homeconnect ?? undefined });
     console.log(`Dashbordet kjører på http://localhost:${opts.web.port} (og på maskinens IP-adresse).`);
     sonos?.start().catch((err) => console.error("Sonos:", err.message));
     verisure?.start().catch((err) => console.error("Verisure:", err.message));
     roborock?.start().catch((err) => console.error("Roborock:", err.message));
+    homeconnect?.start().catch((err) => console.error("Home Connect:", err.message));
   }
   console.log("Lytter på hendelser. Skru på et lys, trykk på en bryter eller ring på døra. Ctrl+C avslutter.");
   console.log("");
@@ -196,6 +208,7 @@ export async function watch(cfg: BridgeConfig, opts: { web?: { port: number } } 
       sonos?.stop();
       verisure?.stop();
       roborock?.stop();
+      homeconnect?.stop();
       web?.close();
       timers?.close();
       photos?.close();

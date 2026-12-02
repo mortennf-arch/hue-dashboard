@@ -181,6 +181,23 @@ Roborock har ikke noe offisielt API. Dette gjør det samme som Home Assistant, o
 - **Tar du støvsugeren ut av appen og legger den inn igjen,** får den en ny nøkkel. Trykk da «Hent støvsugere og rom på nytt».
 - Vil du skru av fanen helt, sett `ROBOROCK: "off"`.
 
+## Tørketrommel (Home Connect, valgfritt)
+
+Fanen **Vaskerom** viser Bosch-tørketrommelen (og en vaskemaskin, hvis du har en med Home Connect): hva den gjør, program, tørkegrad og hvor lang tid det er igjen. Bare visning, ingen start eller stopp.
+
+1. Lag en gratis konto på [developer.home-connect.com](https://developer.home-connect.com) med samme e-post som i Home Connect-appen.
+2. Under **Applications → Register Application**: Application ID `hue-dashboard`, **OAuth Flow: Device Flow**, «Home Connect User Account for Testing» = e-posten din, Redirect URI tom. Lagre og kopier **Client ID**.
+3. Vent 15 minutter. Åpne fanen **Vaskerom**, lim inn Client ID og trykk **Logg inn**.
+4. Fanen viser en kode og en lenke. Åpne lenken, logg inn med Home Connect-kontoen og godkjenn. Etter noen sekunder dukker tørketrommelen opp.
+
+Alt lagres i `homeconnect.json` i datasettet. Dashbordet fornyer innloggingen selv. Det holder én åpen forbindelse til Home Connect og får beskjed med en gang noe endrer seg, så det bruker lite av grensen på 1000 kall i døgnet.
+
+**Når den er ferdig** kommer et grønt banner på dashbordet og nettbrettet, uansett fane. Det forsvinner med OK, eller når døra på tørketrommelen åpnes. Varsel på telefonen går via [ntfy](https://ntfy.sh): installer appen ntfy, trykk + og abonner på emnet som står i fanen. Emnet er tilfeldig laget. Har du din egen ntfy-server, sett `NTFY_URL: "https://din-server/emne"` (og `NTFY_TOKEN` hvis den krever innlogging). Er døra ikke åpnet etter 15 minutter, kommer en påminnelse.
+
+- **«Home Connect godtok ikke appen» / «user is not assigned to this app»:** sjekk at e-posten under «Home Connect User Account for Testing» er nøyaktig den samme som i Home Connect-appen, at OAuth Flow er Device Flow, og vent 15 minutter etter at du lagret.
+- Loggen viser linjer som starter med `Home Connect:`.
+- Vil du skru av fanen helt, sett `HOMECONNECT: "off"`.
+
 ## Bilder (valgfritt)
 
 Fanen **Bilder** viser bilder fra en mappe på TrueNAS, og kan gå over i lysbildevisning når ingen har trykket på skjermen en stund. Hver mappe rett under bildemappa blir et valg i fanen (for eksempel «Hytta» eller «Sommer 2025»), og «Denne dagen» viser bilder tatt på samme dato tidligere år.

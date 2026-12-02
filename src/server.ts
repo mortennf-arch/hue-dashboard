@@ -12,6 +12,7 @@ import type { WasteCalendar } from "./waste.js";
 import type { TimerManager } from "./timers.js";
 import type { RoborockManager, RoborockState } from "./roborock.js";
 import type { PhotoLibrary } from "./photos.js";
+import type { HomeConnectManager, HomeConnectState } from "./homeconnect.js";
 
 /** Mappen med dashbordets filer (index.html, app.js, style.css). */
 const publicDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "public");
@@ -48,6 +49,7 @@ export interface WebServer {
   broadcastSonos(state: SonosState): void;
   broadcastVerisure(state: VerisureState): void;
   broadcastRoborock(state: RoborockState): void;
+  broadcastHomeConnect(state: HomeConnectState): void;
   setBridgeStatus(connected: boolean, reason?: string): void;
   close(): void;
 }
@@ -102,8 +104,9 @@ export async function startWebServer(opts: {
   timers?: TimerManager;
   roborock?: RoborockManager;
   photos?: PhotoLibrary;
+  homeconnect?: HomeConnectManager;
 }): Promise<WebServer> {
-  const { client, store, sonos, spotify, verisure, weather, waste, timers, roborock, photos } = opts;
+  const { client, store, sonos, spotify, verisure, weather, waste, timers, roborock, photos, homeconnect } = opts;
   const clients = new Set<http.ServerResponse>();
   const groupThrottle = new Throttle(1000);
   const lightThrottle = new Throttle(150);
@@ -111,7 +114,7 @@ export async function startWebServer(opts: {
   let bridge = { connected: true, reason: "" };
   // De siste hendelsene, slik at et nyåpnet dashbord har noe i loggen med en gang.
   const recent: HueEvent[] = [];
-  const snapshot = () => ({ bridge, resources: store.all(), recent, sonos: sonos?.current ?? null, spotify: Boolean(sonos && spotify?.configured), verisure: verisure?.state ?? null, timers: timers?.list() ?? [], roborock: roborock?.state ?? null });
+  const snapshot = () => ({ bridge, resources: store.all(), recent, sonos: sonos?.current ?? null, spotify: Boolean(sonos && spotify?.configured), verisure: verisure?.state ?? null, timers: timers?.list() ?? [], roborock: roborock?.state ?? null, homeconnect: homeconnect?.state ?? null });
 
   const send = (res: http.ServerResponse, event: string, data: unknown) => {
     res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
@@ -411,6 +414,39 @@ export async function startWebServer(opts: {
       return json(res, 404, { error: "Ukjent adresse" });
     }
 
+    // Home Connect (tørketrommel): innlogging med kode, deretter bare visning.
+    if (url.pathname === "/api/homeconnect" || url.pathname.startsWith("/api/homeconnect/")) {
+      if (!homeconnect) return json(res, 404, { error: "Vaskerom er skrudd av" });
+      if (req.method === "GET" && url.pathname === "/api/homeconnect") return json(res, 200, homeconnect.state);
+      if (req.method !== "POST") return json(res, 405, { error: "Bruk POST" });
+      try {
+        const body = await readBody(req);
+        switch (url.pathname) {
+          case "/api/homeconnect/login":
+            await homeconnect.beginLogin(typeof body.clientId === "string" ? body.clientId : "", typeof body.clientSecret === "string" ? body.clientSecret : "");
+            return json(res, 200, { ok: true });
+          case "/api/homeconnect/cancel":
+            homeconnect.cancelLogin();
+            return json(res, 200, { ok: true });
+          case "/api/homeconnect/logout":
+            await homeconnect.logout();
+            return json(res, 200, { ok: true });
+          case "/api/homeconnect/notify":
+            await homeconnect.setNotify(body as Record<string, boolean>);
+            return json(res, 200, { ok: true });
+          case "/api/homeconnect/test":
+            await homeconnect.testNotification();
+            return json(res, 200, { ok: true });
+          case "/api/homeconnect/dismiss":
+            await homeconnect.dismiss(typeof body.haId === "string" ? body.haId : "");
+            return json(res, 200, { ok: true });
+        }
+      } catch (err) {
+        return json(res, 400, { error: (err as Error).message });
+      }
+      return json(res, 404, { error: "Ukjent adresse" });
+    }
+
     if (req.method === "GET" && url.pathname === "/api/weather") {
       if (!weather?.configured) return json(res, 200, { available: false, configured: false });
       return json(res, 200, { configured: true, ...(await weather.state()) });
@@ -534,6 +570,7 @@ export async function startWebServer(opts: {
     broadcastSonos: (state) => broadcast("sonos", state),
     broadcastVerisure: (state) => broadcast("verisure", state),
     broadcastRoborock: (state) => broadcast("roborock", state),
+    broadcastHomeConnect: (state) => broadcast("homeconnect", state),
     setBridgeStatus: (connected, reason = "") => {
       if (bridge.connected === connected && bridge.reason === reason) return;
       bridge = { connected, reason };

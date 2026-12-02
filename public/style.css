@@ -243,6 +243,7 @@ details.more > summary { margin-top: 0; font-size: 12px; }
 .tab-status { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .tab-status.active { color: var(--accent); }
 .tab-status.alert { color: var(--bell-text); }
+.tab-status.good { color: var(--good); font-weight: 600; }
 .security-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; align-items: start; }
 .security-panel .event-list { max-height: 640px; }
 @media (max-width: 900px) { .security-panel { grid-template-columns: minmax(0, 1fr); } }

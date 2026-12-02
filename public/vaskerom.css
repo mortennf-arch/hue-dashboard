@@ -1,0 +1,95 @@
+/* Fanen «Vaskerom», felles for dashbordet og kjøkkenvisningen. Bruker fargene fra siden den står i. */
+.vr { --vr-pad: 22px; --vr-font: 14px; --vr-h2: 18px; --vr-state: 34px; --vr-line: 20px; --vr-btn: 44px; font-size: var(--vr-font); --vr-done-bg: #12261C; --vr-done: #4CC38A; --vr-attn-bg: #3A1A1A; --vr-attn: #FFB4A8; --vr-late-bg: #2A2410; --vr-late: #6B4A16; }
+.vr-big { --vr-pad: 32px; --vr-font: 17px; --vr-h2: 24px; --vr-state: 64px; --vr-line: 30px; --vr-btn: 56px; }
+
+.vr h2 { margin: 0; font-size: var(--vr-h2); font-weight: 600; }
+.vr p { margin: 0; }
+.vr a { color: var(--accent); }
+.vr-muted { color: var(--muted); }
+.vr-bad { color: var(--vr-attn); }
+.vr-good { color: var(--good); }
+.vr-small { font-size: 0.9em; }
+.vr-msg { margin-bottom: 12px; }
+
+.vr-layout { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 900px) { .vr-layout { grid-template-columns: minmax(0, 1fr); } }
+.vr-stack, .vr-side { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+
+.vr-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: var(--vr-pad); display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.vr-card.vr-working { border-color: var(--accent); }
+.vr-card.vr-done { background: var(--vr-done-bg); border-color: var(--vr-done); }
+.vr-card.vr-attn { background: var(--vr-attn-bg); border-color: var(--vr-attn); }
+.vr-big .vr-card { border-radius: 24px; }
+.vr-side-card { gap: 10px; padding: 20px; }
+.vr-login { max-width: 640px; gap: 16px; }
+
+.vr-head { display: flex; align-items: center; gap: 14px; }
+.vr-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--surface-2); color: var(--muted); flex: none; }
+.vr-icon.vr-on { background: var(--accent); color: var(--accent-ink); }
+.vr-icon.vr-ok { background: var(--vr-done); color: var(--accent-ink); }
+.vr-title { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.vr-pill { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); background: var(--surface-2); border-radius: 999px; padding: 6px 12px; flex: none; }
+.vr-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.vr-dot-on { background: var(--good); }
+
+.vr-hero { display: flex; align-items: center; gap: 36px; flex-wrap: wrap; }
+.vr-big .vr-hero { gap: 56px; flex-wrap: nowrap; }
+.vr-ring { flex: none; max-width: 100%; height: auto; }
+.vr-ring-track { stroke: var(--track, #323844); }
+.vr-ring-fill { stroke: var(--accent); transition: stroke-dasharray 0.6s ease; }
+.vr-ring-num { fill: var(--text); font-size: 48px; font-weight: 700; font-family: inherit; }
+.vr-ring-unit { fill: var(--muted); font-size: 16px; font-family: inherit; }
+.vr-now { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.vr-label { font-size: 0.85em; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.vr-state { font-size: var(--vr-state); font-weight: 700; line-height: 1.05; }
+.vr-big-line { font-size: var(--vr-line); color: var(--text-2); }
+.vr-done .vr-label { color: var(--vr-done); }
+.vr-attn .vr-label { color: var(--vr-attn); }
+.vr-working .vr-label { color: var(--accent); }
+
+.vr-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
+.vr-fact { background: var(--surface-2); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+.vr-fact b { font-size: 1.15em; font-weight: 600; }
+.vr-done .vr-fact, .vr-attn .vr-fact { background: rgba(0, 0, 0, 0.25); }
+.vr-big .vr-fact b { font-size: 1.3em; }
+
+.vr-check { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.vr-check input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+.vr-ntfy { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 14px; background: var(--surface-2); }
+.vr-topic code { font-size: 1.1em; color: var(--text); user-select: all; }
+
+.vr-runs { list-style: none; margin: 0; padding: 0; }
+.vr-runs li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+.vr-runs li:last-child { border-bottom: 0; }
+
+.vr-btn, .vr-primary { display: inline-flex; align-items: center; justify-content: center; min-height: var(--vr-btn); padding: 0 18px; border-radius: 12px; font-weight: 600; text-decoration: none; }
+.vr-btn { border: 1px solid var(--border-2); background: var(--surface-2); color: var(--text); }
+.vr-primary { border: 0; background: var(--accent); color: var(--accent-ink) !important; }
+.vr-done .vr-primary { background: var(--vr-done); }
+.vr-btn:disabled, .vr-primary:disabled { opacity: 0.5; }
+.vr-link-btn { border: 0; background: none; color: var(--muted); text-decoration: underline; padding: 8px 0; min-height: 44px; }
+.vr-footer { text-align: right; }
+
+.vr-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; line-height: 1.45; }
+.vr-form { display: flex; flex-direction: column; gap: 8px; }
+.vr-form label { font-weight: 600; }
+.vr-row { display: flex; gap: 10px; }
+.vr-form input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--border-2); background: var(--bg); color: var(--text); font: inherit; }
+.vr-details { margin-top: 6px; }
+.vr-details summary { cursor: pointer; color: var(--muted); min-height: 32px; }
+.vr-details input { width: 100%; box-sizing: border-box; margin-top: 6px; }
+.vr-code { font-size: 40px; font-weight: 700; letter-spacing: 0.12em; font-variant-numeric: tabular-nums; }
+
+/* Banneret øverst, uansett fane. */
+.vr-banners { display: flex; flex-direction: column; gap: 10px; }
+.vr-banners[hidden] { display: none; }
+.vr-banner { display: flex; align-items: center; gap: 18px; background: #12261C; border: 1px solid #4CC38A; border-radius: 18px; padding: 14px 20px; color: #E8EAEE; }
+.vr-banner-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: #4CC38A; color: #0F1115; flex: none; }
+.vr-banner-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.vr-banner-text strong { font-size: 18px; }
+.vr-banner-text span { color: #C9D0DB; }
+.vr-banner-ok { font: inherit; font-weight: 700; color: #0F1115; background: #4CC38A; border: 0; border-radius: 12px; padding: 0 22px; min-height: 48px; cursor: pointer; }
+.vr-banner-late { background: #2A2410; border-color: #6B4A16; }
+.vr-banner-late .vr-banner-icon, .vr-banner-late .vr-banner-ok { background: #F5B544; }
+.vr-banner-late .vr-banner-text strong { color: #FFE2AE; }
+.vr-banner-late .vr-banner-text span { color: #D8C29C; }

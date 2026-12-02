@@ -19,6 +19,8 @@ Miljøvariabler:
   VERISURE_PASSWORD
   ROBOROCK             Sett til «off» for å skru av Støvsuger-fanen. Innloggingen gjøres i fanen
   ROBOROCK_SUBNET      De tre første tallene i nettet der støvsugerne er, hvis det ikke er samme som Hue-broen
+  HOMECONNECT          Sett til «off» for å skru av Vaskerom-fanen. Innloggingen (Client ID) gjøres i fanen
+  NTFY_URL             Egen ntfy-adresse for varsel på telefonen, for eksempel https://ntfy.sh/mitt-emne (standard: et tilfeldig emne på ntfy.sh)
   PORT                 Porten dashbordet svarer på (standard: 8095)
   DATA_DIR             Hvor config.json og logger lagres (standard: ./data)
   PAIR_TIMEOUT_S       Hvor lenge paringen venter på knappetrykk. 0 = for alltid (standard: 60)`;

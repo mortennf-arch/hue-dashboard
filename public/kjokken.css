@@ -177,7 +177,13 @@ input[type=range]::-moz-range-thumb { width: 30px; height: 30px; border-radius: 
 
 /* ---------- Lys ---------- */
 .k-lys, .k-sikkerhet { display: flex; flex-direction: column; gap: 16px; }
-.k-stovsuger { overflow-y: auto; overscroll-behavior: contain; }
+.k-stovsuger, .k-vaskerom { overflow-y: auto; overscroll-behavior: contain; }
+/* Ferdig-banneret ligger nederst, over lysbildevisningen (8) og under dørklokka (10). */
+.k-vr-banner { position: fixed; left: 24px; right: 24px; bottom: 24px; z-index: 9; }
+.k-vr-banner .vr-banner { padding: 18px 24px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6); }
+.k-vr-banner .vr-banner-text strong { font-size: 24px; }
+.k-vr-banner .vr-banner-text span { font-size: 18px; }
+.k-vr-banner .vr-banner-ok { min-height: 60px; padding: 0 32px; font-size: 20px; }
 .k-bilder { overflow-y: auto; overscroll-behavior: contain; }
 .k-tabs button { white-space: nowrap; }
 #k-bell-chip-text { overflow: hidden; text-overflow: ellipsis; }
@@ -186,14 +192,16 @@ input[type=range]::-moz-range-thumb { width: 30px; height: 30px; border-radius: 
   .k-top { grid-template-columns: auto auto minmax(0, 1fr); }
   .k-date { display: none; }
   .k-tabs button { padding: 0 12px; gap: 6px; }
-  .k-top:has(#tab-stovsuger:not([hidden])) .k-tabs { gap: 2px; }
-  .k-top:has(#tab-stovsuger:not([hidden])) .k-tabs button { font-size: 16px; padding: 0 10px; }
+  .k-top:has(#tab-stovsuger:not([hidden])) .k-tabs, .k-top:has(#tab-vaskerom:not([hidden])) .k-tabs { gap: 2px; }
+  .k-top:has(#tab-stovsuger:not([hidden])) .k-tabs button, .k-top:has(#tab-vaskerom:not([hidden])) .k-tabs button { font-size: 16px; padding: 0 10px; }
   .k-top:has(#tab-stovsuger:not([hidden])) .k-tab-extra { display: none; }
+  /* Med både støvsuger og vaskerom er det åtte faner: ikonene må vike. */
+  .k-top:has(#tab-stovsuger:not([hidden])):has(#tab-vaskerom:not([hidden])) .k-tabs button svg { display: none; }
 }
 @media (max-width: 1150px) {
   .k-tabs button { font-size: 16px; padding: 0 10px; }
   .k-tab-extra { display: none; }
-  .k-top:has(#tab-stovsuger:not([hidden])) .k-tabs button svg { display: none; }
+  .k-top:has(#tab-stovsuger:not([hidden])) .k-tabs button svg, .k-top:has(#tab-vaskerom:not([hidden])) .k-tabs button svg { display: none; }
 }
 .k-lys-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .k-secondary { min-height: 52px; padding: 0 20px; border-radius: 14px; border: 1px solid var(--border-2); background: var(--surface-2); font-size: 17px; font-weight: 600; }
