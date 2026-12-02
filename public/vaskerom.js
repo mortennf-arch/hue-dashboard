@@ -24,6 +24,9 @@
   let busy = "";
   let message = { text: "", bad: false };
   let deferred = false;
+  /** Alle turene, til statistikken. Hentes når antallet endrer seg. */
+  let history = [];
+  let historyFor = -1;
 
   // ---------- Tid ----------
 
@@ -68,6 +71,18 @@
 
   function update(next) {
     state = next;
+    render();
+    if (!big && state && state.runsRev !== historyFor) loadHistory(state.runsRev);
+  }
+
+  async function loadHistory(total) {
+    historyFor = total;
+    try {
+      const res = await fetch("/api/homeconnect/history");
+      if (res.ok) history = await res.json();
+    } catch {
+      historyFor = -1; // prøv igjen ved neste oppdatering
+    }
     render();
   }
 
@@ -150,7 +165,7 @@
     const cards = list.map(applianceCard).join("");
     const problem = state.status === "error" && state.reason ? `<p class="vr-msg vr-bad" role="status">${esc(state.reason)}</p>` : "";
     if (big) return `${msg}${problem}<div class="vr-stack">${cards}</div>`;
-    return `${msg}${problem}<div class="vr-layout"><div class="vr-stack">${cards}</div><div class="vr-side">${notifyCard()}${runsCard()}${footer()}</div></div>`;
+    return `${msg}${problem}<div class="vr-layout"><div class="vr-stack">${cards}${statsCard()}</div><div class="vr-side">${runsCard()}${notifyCard()}${footer()}</div></div>`;
   }
 
   function setupCard() {
@@ -295,9 +310,75 @@
     const rows = runs.slice(0, 6).map((r) => {
       const what = [multi ? name(r.haId) : "", r.program, r.target].filter(Boolean).join(", ") || "Ukjent program";
       const min = r.start ? Math.round((r.end - r.start) / 60000) : null;
-      return `<li><span>${esc(dayAndTime(r.start ?? r.end))} · ${esc(what)}${r.aborted ? " · avbrutt" : ""}</span><span class="vr-muted">${esc(duration(min))}</span></li>`;
+      const price = r.cost != null ? ` · ${kr(r.cost)}` : "";
+      return `<li><span>${esc(dayAndTime(r.start ?? r.end))} · ${esc(what)}${r.aborted ? " · avbrutt" : ""}</span><span class="vr-muted">${esc(duration(min) + price)}</span></li>`;
     });
     return `<section class="vr-card vr-side-card"><h2>Siste turer</h2>${rows.length ? `<ul class="vr-runs">${rows.join("")}</ul>` : `<p class="vr-muted">Turene vises her etter hvert.</p>`}</section>`;
+  }
+
+  // ---------- Statistikk ----------
+
+  function weekStart(d) {
+    const x = new Date(d);
+    x.setHours(0, 0, 0, 0);
+    x.setDate(x.getDate() - ((x.getDay() + 6) % 7));
+    return x.getTime();
+  }
+
+  function sum(list) {
+    const done = list.filter((r) => !r.aborted);
+    const minutes = done.reduce((m, r) => m + (r.start ? Math.round((r.end - r.start) / 60000) : 0), 0);
+    // Strømmen telles også for avbrutte turer: den ble jo brukt.
+    const cost = list.reduce((c, r) => c + (r.cost ?? 0), 0);
+    const kwh = list.reduce((c, r) => c + (r.kwh ?? 0), 0);
+    const spotKnown = list.every((r) => r.cost == null || r.spotCost != null);
+    const spot = spotKnown ? list.reduce((c, r) => c + (r.spotCost ?? 0), 0) : null;
+    return { count: done.length, minutes, timed: done.filter((r) => r.start).length, cost, kwh, spot, priced: list.some((r) => r.cost != null) };
+  }
+
+  function hours(min) {
+    if (!min) return "0 t";
+    if (min < 60) return `${min} min`;
+    const h = Math.floor(min / 60);
+    const m = min % 60;
+    return m ? `${h} t ${m} min` : `${h} t`;
+  }
+
+  const kr = (v) => `${v.toLocaleString("nb-NO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kr`;
+
+  const turns = (n) => `${n} ${n === 1 ? "tur" : "turer"}`;
+
+  function statsCard() {
+    if (!history.length) return `<section class="vr-card vr-side-card"><h2>Statistikk</h2><p class="vr-muted">Statistikken fylles på etter hvert som tørketrommelen blir brukt.</p></section>`;
+    const now = Date.now();
+    const thisWeek = weekStart(now);
+    const lastWeek = thisWeek - 7 * 86400000;
+    const at = (r) => r.start ?? r.end;
+    const week = sum(history.filter((r) => at(r) >= thisWeek));
+    const prev = sum(history.filter((r) => at(r) >= lastWeek && at(r) < thisWeek));
+    const days30 = sum(history.filter((r) => at(r) >= now - 30 * 86400000));
+    const all = sum(history);
+    const aborted = history.filter((r) => r.aborted).length;
+    const first = Math.min(...history.map(at));
+    const avg = all.timed ? Math.round(all.minutes / all.timed) : null;
+    // Mest brukte program og tørkegrad.
+    const counts = new Map();
+    for (const r of history) if (!r.aborted && r.program) counts.set(r.program, (counts.get(r.program) ?? 0) + 1);
+    const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4);
+    const row = (label, v) =>
+      `<li><span>${esc(label)}</span><span><b>${esc(turns(v.count))}</b><span class="vr-muted"> · ${esc(hours(v.minutes))}${v.priced ? ` · ${esc(kr(v.cost))}` : ""}</span></span></li>`;
+    const since = new Date(first).toLocaleDateString("nb-NO", { day: "numeric", month: "long", year: "numeric" });
+    return `<section class="vr-card vr-side-card"><h2>Statistikk</h2>
+      <ul class="vr-runs vr-stats">
+        ${row("Denne uka", week)}
+        ${row("Forrige uke", prev)}
+        ${row("Siste 30 dager", days30)}
+        ${avg != null ? `<li><span>Snitt per tur</span><b>${esc(hours(avg))}</b></li>` : ""}
+      </ul>
+      ${days30.priced ? `<p class="vr-muted vr-small">Strøm siste 30 dager: ca. ${esc(days30.kwh.toLocaleString("nb-NO", { maximumFractionDigits: 1 }))} kWh, ${esc(kr(days30.cost))} med Norgespris${days30.spot != null ? `. Med spotpris ville det vært ${esc(kr(days30.spot))}` : ""}. Uten nettleie, og forbruket er anslått ut fra energimerket.</p>` : ""}
+      ${top.length ? `<h3 class="vr-subhead">Mest brukte program</h3><ul class="vr-runs vr-stats">${top.map(([p, n]) => `<li><span>${esc(p)}</span><b>${esc(turns(n))}</b></li>`).join("")}</ul>` : ""}
+      <p class="vr-muted vr-small">${esc(turns(all.count))} og ${esc(hours(all.minutes))} siden ${esc(since)}${aborted ? `, ${aborted} avbrutt` : ""}.</p>
+    </section>`;
   }
 
   const footer = () => `<p class="vr-footer"><button type="button" class="vr-link-btn" data-act="logout">Koble fra Home Connect</button></p>`;
