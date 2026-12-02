@@ -113,7 +113,7 @@ function setFill(input) {
 
 // ---------- Faner ----------
 
-const TABS = ["musikk", "lys", "timer", "idag", "stovsuger", "bilder", "sikkerhet"];
+const TABS = ["musikk", "lys", "timer", "idag", "stovsuger", "vaskerom", "bilder", "sikkerhet"];
 let tab = TABS.includes(storage("kTab")) ? storage("kTab") : "musikk";
 
 const visibleTabs = () => TABS.filter((t) => !$(`tab-${t}`).hidden);
@@ -1105,6 +1105,33 @@ function setRoborock(next) {
   $("k-stovsuger-tab").textContent = err ? "feil" : active ? "i gang" : "";
 }
 
+// ---------- Vaskerom (se vaskerom.js) ----------
+
+Vaskerom.mount($("vr-root"), { big: true });
+Vaskerom.mountBanner($("vr-banner"));
+let homeconnect = null;
+let doneSeen = new Set();
+
+function setHomeConnect(next) {
+  homeconnect = next;
+  Vaskerom.update(next);
+  const btn = $("tab-vaskerom");
+  const had = !btn.hidden;
+  btn.hidden = !next;
+  if (!had && next && storage("kTab") === "vaskerom" && tab !== "vaskerom") showTab("vaskerom", false);
+  if (had && !next && tab === "vaskerom") showTab("musikk", false);
+  renderVaskeromTab();
+  // Ny «ferdig»: stopp lysbildevisningen så banneret synes.
+  const done = new Set((next?.notify?.banner ? next.appliances ?? [] : []).filter((a) => a.phase === "finished" && !a.dismissed).map((a) => `${a.haId}:${a.finishedAt}`));
+  if ([...done].some((k) => !doneSeen.has(k))) Bilder.stop();
+  doneSeen = done;
+}
+
+function renderVaskeromTab() {
+  $("k-vaskerom-tab").textContent = Vaskerom.tabStatus(homeconnect).short ?? "";
+}
+setInterval(renderVaskeromTab, 30_000);
+
 function render() {
   if (queued) return;
   queued = true;
@@ -1154,10 +1181,12 @@ function connect() {
     online = true;
     setTimers(snap.timers ?? []);
     setRoborock(snap.roborock ?? null);
+    setHomeConnect(snap.homeconnect ?? null);
     render();
   });
   es.addEventListener("timers", (e) => setTimers(JSON.parse(e.data)));
   es.addEventListener("roborock", (e) => setRoborock(JSON.parse(e.data)));
+  es.addEventListener("homeconnect", (e) => setHomeConnect(JSON.parse(e.data)));
   es.addEventListener("sonos", (e) => {
     sonos = JSON.parse(e.data);
     sonosAt = Date.now();

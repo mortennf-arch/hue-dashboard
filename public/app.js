@@ -2189,7 +2189,7 @@ function renderSonosDialogs() {
 
 // ---------- Faner ----------
 
-const TABS = ["lys", "musikk", "timer", "idag", "stovsuger", "bilder", "sikkerhet"];
+const TABS = ["lys", "musikk", "timer", "idag", "stovsuger", "vaskerom", "bilder", "sikkerhet"];
 let tab = TABS.includes(storage("tab")) ? storage("tab") : "lys";
 
 function showTab(name, focus = false) {
@@ -2238,6 +2238,30 @@ function setRoborock(next) {
   const st = Stovsuger.tabStatus(roborock);
   setStatus("status-stovsuger", st.text, st.kind);
 }
+
+// ---------- Vaskerom (se vaskerom.js) ----------
+
+Vaskerom.mount(document.getElementById("vr-root"));
+Vaskerom.mountBanner(document.getElementById("vr-banner"));
+let homeconnect = null;
+
+function setHomeConnect(next) {
+  homeconnect = next;
+  Vaskerom.update(next);
+  const btn = document.getElementById("tab-vaskerom");
+  const had = !btn.hidden;
+  btn.hidden = !homeconnect;
+  if (!had && homeconnect && storage("tab") === "vaskerom" && tab !== "vaskerom") showTab("vaskerom");
+  if (had && !homeconnect && tab === "vaskerom") showTab("lys");
+  renderVaskeromStatus();
+}
+
+function renderVaskeromStatus() {
+  const st = Vaskerom.tabStatus(homeconnect);
+  setStatus("status-vaskerom", st.text, st.kind);
+}
+// Nedtellingen under fanen.
+setInterval(renderVaskeromStatus, 30_000);
 
 function renderTabs() {
   const roomsOn = all("room").filter((r) => serviceOf(r, "grouped_light")?.on?.on).length;
@@ -2494,6 +2518,7 @@ function connect() {
     spotifyOn = Boolean(snap.spotify);
     verisure = snap.verisure ?? null;
     setRoborock(snap.roborock ?? null);
+    setHomeConnect(snap.homeconnect ?? null);
     setTimers(snap.timers ?? []);
     eventItems.length = 0;
     addEvents(snap.recent ?? [], false);
@@ -2509,6 +2534,7 @@ function connect() {
     scheduleRender();
   });
   es.addEventListener("roborock", (e) => setRoborock(JSON.parse(e.data)));
+  es.addEventListener("homeconnect", (e) => setHomeConnect(JSON.parse(e.data)));
   es.addEventListener("timers", (e) => setTimers(JSON.parse(e.data)));
   es.addEventListener("bridge", (e) => {
     bridge = JSON.parse(e.data);

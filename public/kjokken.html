@@ -10,6 +10,7 @@
 <title>Kjøkken</title>
 <link rel="stylesheet" href="kjokken.css">
 <link rel="stylesheet" href="stovsuger.css">
+<link rel="stylesheet" href="vaskerom.css">
 <link rel="stylesheet" href="bilder.css">
 </head>
 <body>
@@ -39,6 +40,10 @@
       <button type="button" role="tab" id="tab-stovsuger" data-tab="stovsuger" aria-controls="k-stovsuger" hidden>
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3"/></svg>
         Støvsuger<span id="k-stovsuger-tab" class="k-tab-extra"></span>
+      </button>
+      <button type="button" role="tab" id="tab-vaskerom" data-tab="vaskerom" aria-controls="k-vaskerom" hidden>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="13" r="4.5"/><path d="M7 6.5h2"/></svg>
+        Vaskerom<span id="k-vaskerom-tab" class="k-tab-extra"></span>
       </button>
       <button type="button" role="tab" id="tab-bilder" data-tab="bilder" aria-controls="k-bilder">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>
@@ -202,6 +207,10 @@
       <div id="rb-root"></div>
     </section>
 
+    <section id="k-vaskerom" role="tabpanel" aria-labelledby="tab-vaskerom" class="k-vaskerom" hidden>
+      <div id="vr-root"></div>
+    </section>
+
     <section id="k-bilder" role="tabpanel" aria-labelledby="tab-bilder" class="k-bilder" hidden>
       <div id="bd-root"></div>
     </section>
@@ -256,6 +265,7 @@
 
 <div id="k-toast" class="k-toast" role="status" hidden></div>
 
+<section id="vr-banner" class="vr-banners k-vr-banner" aria-live="polite" hidden></section>
 <div id="k-ring" class="k-ring" role="alertdialog" aria-labelledby="k-ring-title" hidden>
   <svg width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
   <strong id="k-ring-title">Det ringer på!</strong>
@@ -266,6 +276,7 @@
 <script src="idag.js"></script>
 <script src="timer.js"></script>
 <script src="stovsuger.js"></script>
+<script src="vaskerom.js"></script>
 <script src="bilder.js"></script>
 <script src="vaaken.js"></script>
 <script src="kjokken.js"></script>
