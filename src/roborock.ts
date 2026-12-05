@@ -328,20 +328,39 @@ class Cloud {
     if (detail.code !== 200 || detail.data?.rrHomeId === undefined) throw cloudMessage(detail, "Fant ikke hjemmet i Roborock-kontoen");
     const api = new URL(ud.rriot.r.a);
     if (!trusted(api)) throw new CloudError(`Uventet adresse fra Roborock: ${api.host}`);
-    let result: any = null;
+    // Endepunktene svarer ikke alltid med de samme støvsugerne (særlig eldre modeller og delte støvsugere),
+    // så alle tre spørres og listene slås sammen.
+    const results: any[] = [];
+    const tried: string[] = [];
     for (const prefix of ["/v3", "/v2", ""]) {
       const p = `${prefix}/user/homes/${detail.data.rrHomeId}`;
-      const r = await this.call(api.origin, "GET", p, { headers: { Authorization: hawk(ud.rriot, p) } });
-      if (r?.success && r.result) {
-        result = r.result;
-        break;
+      try {
+        const r = await this.call(api.origin, "GET", p, { headers: { Authorization: hawk(ud.rriot, p) } });
+        if (r?.success && r.result) results.push(r.result);
+        tried.push(`${prefix || "/v1"}: ${r?.success && r.result ? `${(r.result.devices ?? []).length}+${(r.result.receivedDevices ?? []).length} enheter` : `feil ${r?.code ?? ""} ${r?.msg ?? ""}`.trim()}`);
+      } catch (err) {
+        tried.push(`${prefix || "/v1"}: ${(err as Error).message}`);
       }
     }
-    if (!result) throw new CloudError("Roborock ga ikke ut listen over støvsugere");
-    const products = new Map<string, any>((result.products ?? []).map((p: any) => [String(p.id), p]));
+    console.log(`Roborock: hjem ${detail.data.rrHomeId} (${detail.data.name ?? ""}), ${tried.join("; ")}`);
+    if (!results.length) throw new CloudError("Roborock ga ikke ut listen over støvsugere");
+    const products = new Map<string, any>();
+    const raw = new Map<string, any>();
+    for (const result of results) {
+      for (const p of result.products ?? []) if (!products.has(String(p.id))) products.set(String(p.id), p);
+      for (const d of [...(result.devices ?? []), ...(result.receivedDevices ?? [])]) {
+        if (!d?.duid) continue;
+        const seen = raw.get(d.duid);
+        if (!seen || (!seen.localKey && d.localKey)) raw.set(d.duid, { ...seen, ...d, localKey: d.localKey || seen?.localKey });
+      }
+    }
+    for (const d of raw.values()) {
+      const prod = products.get(String(d.productId)) ?? {};
+      console.log(`Roborock: i kontoen: ${d.name || prod.name || d.duid} (${prod.model || d.productId || "ukjent modell"}, pv ${d.pv ?? "?"}, ${d.online === false ? "frakoblet" : "på nett"}${d.localKey ? "" : ", MANGLER lokal nøkkel"})`);
+    }
     const old = new Map(this.s.devices.map((d) => [d.duid, d]));
-    this.s.devices = [...(result.devices ?? []), ...(result.receivedDevices ?? [])]
-      .filter((d: any) => d.duid && d.localKey)
+    const fresh: StoredDevice[] = [...raw.values()]
+      .filter((d: any) => d.localKey)
       .map((d: any) => {
         const prod = products.get(String(d.productId)) ?? {};
         const prev = old.get(d.duid);
@@ -357,7 +376,16 @@ class Cloud {
           version: prev?.version ?? pv,
         };
       });
-    this.s.rooms = (result.rooms ?? []).map((r: any) => ({ id: String(r.id), name: String(r.name ?? "") }));
+    // En støvsuger vi kjenner fra før, beholdes selv om skyen ikke tar den med denne gangen: nøkkelen virker fortsatt lokalt.
+    for (const prev of this.s.devices) {
+      if (fresh.some((d) => d.duid === prev.duid)) continue;
+      console.log(`Roborock: ${prev.name} var ikke med i svaret fra skyen, beholder den fra før`);
+      fresh.push(prev);
+    }
+    this.s.devices = fresh;
+    const rooms = new Map<string, string>();
+    for (const result of results) for (const r of result.rooms ?? []) if (!rooms.has(String(r.id))) rooms.set(String(r.id), String(r.name ?? ""));
+    this.s.rooms = [...rooms].map(([id, name]) => ({ id, name }));
     this.s.fetched = new Date().toISOString();
   }
 }
