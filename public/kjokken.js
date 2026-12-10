@@ -606,6 +606,37 @@ let searchFilter = "";
 let searchSeq = 0;
 let searchOffset = 0;
 
+// ---------- Spotify-merking ----------
+// Spotifys utviklerregler krever at innhold fra Spotify (titler og omslag) merkes med Spotify-logoen
+// og har en lenke tilbake til Spotify. Hvert treff får derfor et lite Spotify-merke som åpner det i Spotify.
+const SPOTIFY_PATH = "M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z";
+
+function spotifyIcon(size = 18) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", String(size));
+  svg.setAttribute("height", String(size));
+  svg.setAttribute("aria-hidden", "true");
+  const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  p.setAttribute("d", SPOTIFY_PATH);
+  p.setAttribute("fill", "currentColor");
+  svg.append(p);
+  return svg;
+}
+
+const spotifyUrl = (r) => `https://open.spotify.com/${r.type}/${encodeURIComponent(r.id)}`;
+
+/** Legger et lite Spotify-merke over treffet. Merket er en lenke som åpner treffet i Spotify. */
+function withSpotify(r, el) {
+  if (!r?.id || !r.type) return el;
+  const link = h(
+    "a",
+    { class: "sp-link", href: spotifyUrl(r), target: "_blank", rel: "noopener", title: "Åpne i Spotify", "aria-label": `Åpne ${r.title} i Spotify`, onclick: (e) => e.stopPropagation() },
+    spotifyIcon(),
+  );
+  return h("div", { class: "sp-wrap" }, el, link);
+}
+
 const playHit = (r) => (g) => api("POST", sonosUrl("group", g.id, "spotify"), { type: r.type, id: r.id, title: r.title, account: currentAccount()?.sn });
 const closeSearch = () => $("k-search").close();
 
@@ -619,9 +650,9 @@ function hitTile(r) {
       h("strong", {}, r.title),
       h("span", {}, "Artist"),
     );
-    return btn;
+    return withSpotify(r, btn);
   }
-  return musicTile(r.title, r.subtitle, r.art, playHit(r), closeSearch);
+  return withSpotify(r, musicTile(r.title, r.subtitle, r.art, playHit(r), closeSearch));
 }
 
 /** En sang som en rad med lite bilde, slik musikkappene viser sanger. */
@@ -641,7 +672,7 @@ function trackRow(r) {
     h("span", { class: "k-row-art", "aria-hidden": "true" }, artImg(r.art)),
     h("span", { class: "k-row-text" }, h("strong", {}, r.title), h("span", {}, r.subtitle)),
   );
-  return btn;
+  return withSpotify(r, btn);
 }
 
 function hitsOf(type, hits) {
@@ -671,7 +702,7 @@ function topHit(r) {
       h("span", {}, r.type === "artist" ? "Se sanger, album og artistradio" : r.subtitle),
     ),
   );
-  return btn;
+  return withSpotify(r, btn);
 }
 
 // ---------- Artistside ----------
@@ -699,7 +730,7 @@ function topTrackRow(r, i, all) {
     h("span", { class: "k-row-art", "aria-hidden": "true" }, artImg(r.art)),
     h("span", { class: "k-row-text" }, h("strong", {}, r.title), h("span", {}, r.subtitle)),
   );
-  return btn;
+  return withSpotify(r, btn);
 }
 
 function backToSearch() {
@@ -748,11 +779,14 @@ async function showArtist(id) {
     );
     const parts = [
       back,
-      h(
-        "div",
-        { class: "k-artist-head" },
-        h("span", { class: "k-top-art round", "aria-hidden": "true" }, artImg(a.art)),
-        h("div", {}, h("h3", {}, a.title), radio),
+      withSpotify(
+        a,
+        h(
+          "div",
+          { class: "k-artist-head" },
+          h("span", { class: "k-top-art round", "aria-hidden": "true" }, artImg(a.art)),
+          h("div", {}, h("h3", {}, a.title), radio),
+        ),
       ),
     ];
     const section = (label, body) => h("section", { class: "k-section" }, h("div", { class: "k-section-head" }, h("h3", {}, label)), body);
