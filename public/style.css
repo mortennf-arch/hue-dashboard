@@ -447,3 +447,13 @@ details.more > summary { margin-top: 0; font-size: 12px; }
   .tm-panel { grid-template-columns: minmax(0, 1fr); }
   .tm-center { min-height: 0; }
 }
+
+/* Spotify-merking: lite merke på hvert treff som lenker til Spotify (kreves av Spotifys utviklerregler). */
+.sp-wrap { position: relative; display: grid; min-width: 0; }
+.sp-wrap > * { min-width: 0; }
+.sp-link { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: #1ED760; background: rgba(0, 0, 0, 0.6); text-decoration: none; }
+.sp-link:hover, .sp-link:focus-visible { background: #000; }
+.sp-wrap > .row, .sp-wrap > .top-hit { padding-right: 48px; }
+.sp-wrap > .row + .sp-link, .sp-wrap > .top-hit + .sp-link { top: 50%; transform: translateY(-50%); }
+.sp-credit { display: flex; align-items: center; gap: 6px; margin: 4px 0; font-size: 12px; color: var(--muted); }
+.sp-credit svg { color: #1ED760; flex: none; }
